@@ -4,7 +4,8 @@
 **Stack:** NativeScript 8.8 + TypeScript (strict), `@nativescript/webpack` 5, Vitest 4, Node 22 in CI, `package-lock.json`
 **CI:** `.github/workflows/ci.yml` calls the shared `platform-ci-workflows` v1.1.1: `npm ci`, ESLint, `tsc --noEmit`,
 Vitest with a 94% line-coverage gate over `app/**/*.ts`, the NativeScript webpack bundle for Android (JavaScript only),
-plus the shared security scan (gitleaks, Semgrep, OSV-Scanner, Trivy)
+and the shared security scan (gitleaks, Semgrep, OSV-Scanner, Trivy). A separate job builds the Android debug APK
+and checks its identity.
 
 ## What it is and who it is for
 
@@ -26,17 +27,16 @@ with users.
   instead of crashing. Nothing is sent over the network.
 - Tests: `tests/tracker.test.ts` and `tests/filters.test.ts` (pure logic in `app/lib/tracker.ts`) and
   `tests/tracker-view-model.test.ts` (the view model with `@nativescript/core` replaced by an in-memory fake).
+- `npm run build:android:debug` builds a TrackIt debug APK with package ID `com.bookchaowalit.trackingmobile`.
 
 ## What does not work yet
 
-- `App_Resources/` (icons, `AndroidManifest.xml`, `Info.plist`) is not in the repo, so `ns build android` /
-  `ns build ios` cannot produce an app yet, and no native build runs in CI. The app has not been run on a device or
-  emulator for this version.
+- Device and emulator testing of the app and native iOS verification remain open.
 - No account, backend, sync, backup/export, analytics or crash reporting.
-- Not in any app store and no installable artifact.
+- No app store release.
 
 ## Where it runs
 
-- Nowhere hosted. Locally: `npm ci && npm run validate` for checks, `ns run android` once `App_Resources/` exists and
-  the NativeScript CLI + Android SDK are installed.
+- Run `npm ci && npm run validate` for local checks. Use the JDK and Android SDK in [README](README.md) to build
+  `platforms/android/TrackIt-debug.apk`.
 - The web frontend is a separate repository: `bookchaowalit-website/tracking-frontend`.

@@ -7,15 +7,13 @@
   build), no tests, no lockfile, CI masked failures with `|| true`.
 - After this pass: **6/10** — "TrackIt" content tracker (anime, manga,
   movies, books, games, podcasts) with tested core logic, local persistence
-  and a stats tab; CI typechecks, tests and produces the NativeScript webpack
-  bundle. Native builds are still unverified (no `ns`/Android SDK here).
+  and a stats tab. CI typechecks, tests, bundles JavaScript and builds a native
+  Android debug APK. The build has been verified locally with JDK 17 and Android SDK 34.
 
 ## Backlog
 
 ### P0
-- Add `App_Resources/` (icons, `AndroidManifest.xml`, `Info.plist`; e.g. from
-  `ns create --template @nativescript/template-blank-ts`) and verify
-  `ns build android` in CI with the Android SDK.
+- Verify the native iOS build on macOS.
 - Manual device check of the dialogs-based add/edit flow.
 
 ### P1

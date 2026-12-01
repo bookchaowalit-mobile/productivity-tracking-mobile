@@ -12,15 +12,14 @@ the same template (`bookchaowalit-mobile/devtools-tools-mobile`, `bookchaowalit-
 Each repo owns its code (no shared package). Consolidating or archiving the copies is pending owner decision D5
 (BD-033), see `repository-catalog/portfolio/MOBILE-CONSOLIDATION-2026-10.md` in solo-empire.
 
-There is no native build yet: `App_Resources/` is missing, so CI stops at the JavaScript webpack bundle. See
-`PRODUCT.md` for what works today.
+The Android debug build produces a TrackIt APK. See `PRODUCT.md` for the scope of verification.
 
 ## Tech Stack
 
 - **Framework:** NativeScript 8.8
 - **Language:** TypeScript
 - **UI:** NativeScript core components (native rendering)
-- **Platform:** iOS + Android (targets; no native build verified yet)
+- **Platform:** Android debug APK. iOS is a target for future native verification.
 
 ## Features ("TrackIt")
 
@@ -37,24 +36,26 @@ There is no native build yet: `App_Resources/` is missing, so CI stops at the Ja
 
 ```bash
 npm ci
-ns run android   # requires the NativeScript CLI + Android SDK
-ns run ios
+npm run build:android:debug
 ```
 
-`App_Resources/` is not in the repo yet; see `docs/UPGRADE-PLAN.md`.
+Use Node 22, JDK 17 and the Android SDK with API 34, Build Tools 34.0.0, Platform Tools and the
+emulator package. Set `JAVA_HOME` and `ANDROID_HOME`. The NativeScript CLI checks the emulator executable
+even for a build. The command writes `platforms/android/TrackIt-debug.apk` without starting a device.
 
 ## Validation
 
 ```bash
 npm run validate          # eslint + tsc --noEmit + vitest
-npm run bundle:android    # NativeScript webpack bundle (no SDK needed)
+npm run bundle:android    # JavaScript bundle under dist/ (no SDK needed)
 ```
 
 Core logic lives in `app/lib/tracker.ts`; the view model in `app/tracker-view-model.ts` is tested with
 `@nativescript/core` replaced by an in-memory fake (tests in `tests/`). CI (`.github/workflows/ci.yml`) calls the
 shared `bookchaowalit/platform-ci-workflows` v1.1.1 (`ci-node.yml` + `security.yml`, pinned by SHA): `npm ci`, lint,
 typecheck, Vitest with a 94% line-coverage gate, `npm run bundle:android`, and the gitleaks / Semgrep / OSV-Scanner /
-Trivy scans. Failures are not masked.
+Trivy scans. The Android debug job checks the package ID, app label, debug flag and backup policy.
+Its `trackit-debug-apk-NOT-FOR-STORE` artifact includes the APK and a SHA-256 checksum for device testing.
 
 `osv-scanner.toml` ignores one dev-only advisory (GHSA-vcc3-ghjq-m6fr in `decode-uri-component`, pulled in by
 `@nativescript/webpack` through `css`), with the reason and an expiry date written next to it.

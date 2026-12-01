@@ -16,14 +16,61 @@ concurrency:
 
 jobs:
   app:
-    # NativeScript 8: npm ci, eslint, tsc, vitest with a coverage gate, then the NativeScript
-    # webpack bundle for Android (JS only). `ns build android/ios` needs the Android SDK / Xcode
-    # and App_Resources/, which this repo does not have yet, so no native binary is built here.
+    # NativeScript 8: lint, typecheck, tests with coverage, and the standalone webpack bundle.
     uses: bookchaowalit/platform-ci-workflows/.github/workflows/ci-node.yml@87dc5e1c7e0416886a6371d5a101bb2ccba38edd # v1.1.1
     with:
       node-version: "22"
       require-tests: true
       coverage-threshold: "94" # measured 94.21% lines over app/**/*.ts on 2026-10-22, rounded down
       build-command: npm run bundle:android
+  android-debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: npm ci
+      - name: Build and check the TrackIt debug APK
+        shell: bash
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2048m -Dorg.gradle.workers.max=2
+        run: |
+          export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+          if [[ ! -d "$ANDROID_HOME/platforms/android-34" || ! -x "$ANDROID_HOME/build-tools/34.0.0/aapt2" ]]; then
+            sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-34' 'build-tools;34.0.0'
+          fi
+          if [[ ! -x "$ANDROID_HOME/emulator/emulator" ]]; then
+            sdkmanager --sdk_root="$ANDROID_HOME" emulator
+          fi
+          npm run build:android:debug
+          apk=platforms/android/TrackIt-debug.apk
+          aapt2="$ANDROID_HOME/build-tools/34.0.0/aapt2"
+          badging=$("$aapt2" dump badging "$apk")
+          manifest=$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk")
+          grep -Fq "package: name='com.bookchaowalit.trackingmobile'" <<< "$badging"
+          grep -Fxq "application-label:'TrackIt'" <<< "$badging"
+          grep -Fxq 'application-debuggable' <<< "$badging"
+          grep -Eq 'android:allowBackup\([^)]*\)=false$' <<< "$manifest"
+      - name: Label and checksum
+        run: |
+          name="TrackIt-${GITHUB_SHA::7}-debug-NOT-FOR-STORE.apk"
+          mkdir -p dist/apk
+          cp platforms/android/TrackIt-debug.apk "dist/apk/$name"
+          (cd dist/apk && sha256sum "$name" > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trackit-debug-apk-NOT-FOR-STORE
+          path: dist/apk/
+          if-no-files-found: error
+          retention-days: 14
   security:
     uses: bookchaowalit/platform-ci-workflows/.github/workflows/security.yml@493a7f5c322219e61245cf17f1fa34de2c35a22b # v1.6.6
