@@ -1,0 +1,13 @@
+{
+  "name": "trackit-android-tooling",
+  "private": true,
+  "dependencies": {
+    "nativescript": "9.1.2"
+  },
+  "overrides": {
+    "nativescript": {
+      "axios": "1.21.1",
+      "simple-git": "4.1.0"
+    }
+  }
+}

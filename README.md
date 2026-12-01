@@ -36,11 +36,13 @@ The Android debug build produces a TrackIt APK. See `PRODUCT.md` for the scope o
 
 ```bash
 npm ci
+npm ci --prefix tools/android
 npm run build:android:debug
 ```
 
-Use Node 22, JDK 17 and the Android SDK with API 34, Build Tools 34.0.0, Platform Tools and the
-emulator package. Set `JAVA_HOME` and `ANDROID_HOME`. The NativeScript CLI checks the emulator executable
+Use Node 22, JDK 17 and the Android SDK with API 34 and 35, Build Tools 34.0.0, Platform Tools and the
+emulator package. Set `JAVA_HOME` and `ANDROID_HOME`. The NativeScript CLI uses its own lockfile under
+`tools/android` and checks the emulator executable
 even for a build. The command writes `platforms/android/TrackIt-debug.apk` without starting a device.
 
 ## Validation

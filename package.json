@@ -12,7 +12,7 @@
     "test": "vitest run",
     "bundle:android": "webpack --config webpack.config.js --env android --env production --env buildPath=dist",
     "validate": "npm run lint && npm run typecheck && npm test",
-    "build:android:debug": "npm exec --yes --package=nativescript@8.8.3 -- ns build android --copy-to platforms/android/TrackIt-debug.apk"
+    "build:android:debug": "node tools/android/node_modules/nativescript/bin/tns build android --copy-to platforms/android/TrackIt-debug.apk"
   },
   "dependencies": {
     "@nativescript/core": "~8.8.0",

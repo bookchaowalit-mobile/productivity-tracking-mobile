@@ -24,6 +24,7 @@ jobs:
       coverage-threshold: "94" # measured 94.21% lines over app/**/*.ts on 2026-10-22, rounded down
       build-command: npm run bundle:android
   android-debug:
+    needs: [app, security]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -34,19 +35,23 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/android/package-lock.json
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: "17"
       - run: npm ci
+      - run: npm ci --prefix tools/android
       - name: Build and check the TrackIt debug APK
         shell: bash
         env:
           GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2048m -Dorg.gradle.workers.max=2
         run: |
           export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
-          if [[ ! -d "$ANDROID_HOME/platforms/android-34" || ! -x "$ANDROID_HOME/build-tools/34.0.0/aapt2" ]]; then
-            sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-34' 'build-tools;34.0.0'
+          if [[ ! -d "$ANDROID_HOME/platforms/android-34" || ! -d "$ANDROID_HOME/platforms/android-35" || ! -x "$ANDROID_HOME/build-tools/34.0.0/aapt2" ]]; then
+            sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-34' 'platforms;android-35' 'build-tools;34.0.0'
           fi
           if [[ ! -x "$ANDROID_HOME/emulator/emulator" ]]; then
             sdkmanager --sdk_root="$ANDROID_HOME" emulator
@@ -56,10 +61,15 @@ jobs:
           aapt2="$ANDROID_HOME/build-tools/34.0.0/aapt2"
           badging=$("$aapt2" dump badging "$apk")
           manifest=$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk")
+          permissions=$("$aapt2" dump permissions "$apk")
           grep -Fq "package: name='com.bookchaowalit.trackingmobile'" <<< "$badging"
           grep -Fxq "application-label:'TrackIt'" <<< "$badging"
           grep -Fxq 'application-debuggable' <<< "$badging"
           grep -Eq 'android:allowBackup\([^)]*\)=false$' <<< "$manifest"
+          if grep -Eq 'android[.]permission[.](READ_PHONE_STATE|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)' <<< "$permissions"; then
+            echo 'The debug APK requests an unused phone or external storage permission' >&2
+            exit 1
+          fi
       - name: Label and checksum
         run: |
           name="TrackIt-${GITHUB_SHA::7}-debug-NOT-FOR-STORE.apk"
