@@ -7,7 +7,12 @@
   "overrides": {
     "nativescript": {
       "axios": "1.21.1",
-      "simple-git": "4.1.0"
-    }
+      "simple-git": "4.1.0",
+      "jimp": "^2.2.2"
+    },
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "pacote": "^21.5.1",
+    "ws": "^8.23.0"
   }
 }

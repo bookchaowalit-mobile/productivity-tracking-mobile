@@ -45,6 +45,10 @@ emulator package. Set `JAVA_HOME` and `ANDROID_HOME`. The NativeScript CLI uses 
 `tools/android` and checks the emulator executable
 even for a build. The command writes `platforms/android/TrackIt-debug.apk` without starting a device.
 
+The app lockfile uses the maintained `@adobe/css-tools` parser through the NativeScript webpack loader's
+`css` dependency. The Android tooling lockfile uses patched versions of the CLI's transitive packages.
+Recheck the webpack bundle, native APK and CLI image processing before removing these overrides.
+
 ## Validation
 
 ```bash
