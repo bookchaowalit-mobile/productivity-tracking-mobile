@@ -64,6 +64,7 @@ Trivy scans. The Android debug job checks the package ID, app label, debug flag 
 It verifies the packaged APK checksum, installs the APK on a fresh Android API 34 x86-64 emulator,
 and checks that a book added through the Library remains visible after reopening the app. The
 `trackit-debug-apk-NOT-FOR-STORE` artifact includes the tested APK and its SHA-256 checksum.
+The Android CI build uses Google's Maven Central mirror for builds on shared runners.
 
 To run the emulator check locally, install SDK image `system-images;android-34;google_apis;x86_64`
 and put `avdmanager` on `PATH`. The script starts its own emulator on port 5554.

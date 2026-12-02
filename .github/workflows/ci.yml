@@ -53,6 +53,9 @@ jobs:
         env:
           GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2048m -Dorg.gradle.workers.max=2
         run: |
+          init_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          mkdir -p "$init_dir"
+          cp tools/android/ci-maven-central.init.gradle "$init_dir/trackit-maven-central.gradle"
           npm run build:android:debug
           apk=platforms/android/TrackIt-debug.apk
           aapt2="$ANDROID_HOME/build-tools/34.0.0/aapt2"
