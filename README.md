@@ -61,7 +61,16 @@ Core logic lives in `app/lib/tracker.ts`; the view model in `app/tracker-view-mo
 shared `bookchaowalit/platform-ci-workflows` v1.1.1 (`ci-node.yml` + `security.yml`, pinned by SHA): `npm ci`, lint,
 typecheck, Vitest with a 94% line-coverage gate, `npm run bundle:android`, and the gitleaks / Semgrep / OSV-Scanner /
 Trivy scans. The Android debug job checks the package ID, app label, debug flag and backup policy.
-Its `trackit-debug-apk-NOT-FOR-STORE` artifact includes the APK and a SHA-256 checksum for device testing.
+It verifies the packaged APK checksum, installs the APK on a fresh Android API 34 x86-64 emulator,
+and checks that a book added through the Library remains visible after reopening the app. The
+`trackit-debug-apk-NOT-FOR-STORE` artifact includes the tested APK and its SHA-256 checksum.
+
+To run the emulator check locally, install SDK image `system-images;android-34;google_apis;x86_64`
+and put `avdmanager` on `PATH`. The script starts its own emulator on port 5554.
+
+```bash
+python3 tools/android/smoke_apk.py platforms/android/TrackIt-debug.apk
+```
 
 `osv-scanner.toml` ignores one dev-only advisory (GHSA-vcc3-ghjq-m6fr in `decode-uri-component`, pulled in by
 `@nativescript/webpack` through `css`), with the reason and an expiry date written next to it.

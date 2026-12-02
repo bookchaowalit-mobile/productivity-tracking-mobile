@@ -26,7 +26,7 @@ jobs:
   android-debug:
     needs: [app, security]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,7 +45,7 @@ jobs:
       - name: Set up the Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
-          packages: platform-tools platforms;android-34 platforms;android-35 build-tools;34.0.0 emulator
+          packages: platform-tools platforms;android-34 platforms;android-35 build-tools;34.0.0 emulator system-images;android-34;google_apis;x86_64
       - run: npm ci
       - run: npm ci --prefix tools/android
       - name: Build and check the TrackIt debug APK
@@ -73,6 +73,15 @@ jobs:
           mkdir -p dist/apk
           cp platforms/android/TrackIt-debug.apk "dist/apk/$name"
           (cd dist/apk && sha256sum "$name" > SHA256SUMS)
+      - name: Install and smoke-test the packaged APK
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          if [[ -c /dev/kvm ]]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          (cd dist/apk && sha256sum --check SHA256SUMS)
+          python3 tools/android/smoke_apk.py "dist/apk/TrackIt-${GITHUB_SHA::7}-debug-NOT-FOR-STORE.apk"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trackit-debug-apk-NOT-FOR-STORE

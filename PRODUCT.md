@@ -4,8 +4,8 @@
 **Stack:** NativeScript 8.8 + TypeScript (strict), `@nativescript/webpack` 5, Vitest 4, Node 22 in CI, `package-lock.json`
 **CI:** `.github/workflows/ci.yml` calls the shared `platform-ci-workflows` v1.1.1: `npm ci`, ESLint, `tsc --noEmit`,
 Vitest with a 94% line-coverage gate over `app/**/*.ts`, the NativeScript webpack bundle for Android (JavaScript only),
-and the shared security scan (gitleaks, Semgrep, OSV-Scanner, Trivy). A separate job builds the Android debug APK
-and checks its identity.
+and the shared security scan (gitleaks, Semgrep, OSV-Scanner, Trivy). A separate job builds and installs the Android
+debug APK on an API 34 emulator and runs a Library persistence check before uploading it.
 
 ## What it is and who it is for
 
@@ -31,7 +31,7 @@ with users.
 
 ## What does not work yet
 
-- Device and emulator testing of the app and native iOS verification remain open.
+- Physical Android device testing, broader emulator coverage and native iOS verification remain open.
 - No account, backend, sync, backup/export, analytics or crash reporting.
 - No app store release.
 
