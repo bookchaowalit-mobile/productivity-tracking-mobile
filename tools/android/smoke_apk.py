@@ -36,28 +36,46 @@ def wait_for_boot(adb, emulator):
 
 
 def find_node(tree, label):
+    expected = label.casefold()
     for node in tree.iter("node"):
-        if node.get("package") == APP and label.casefold() in {
-            node.get("text", "").casefold(),
-            node.get("content-desc", "").casefold(),
-        }:
+        if node.get("package") != APP:
+            continue
+        text = node.get("text", "").casefold()
+        description = node.get("content-desc", "").casefold()
+        # NativeScript appends the visible text after its accessibility label.
+        if text == expected or description == expected or description.startswith(f"{expected}. "):
             return node
     return None
 
 
 def wait_for_node(adb, label):
     deadline = time.monotonic() + 45
+    last_tree = None
     while time.monotonic() < deadline:
         try:
             output([*adb, "shell", "rm", "-f", HIERARCHY], timeout=5)
             output([*adb, "shell", "uiautomator", "dump", "--compressed", HIERARCHY], timeout=12)
             xml = output([*adb, "exec-out", "cat", HIERARCHY], timeout=5)
-            node = find_node(ElementTree.fromstring(xml), label)
+            last_tree = ElementTree.fromstring(xml)
+            node = find_node(last_tree, label)
         except (ElementTree.ParseError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
             node = None
         if node is not None:
             return node
         time.sleep(1)
+    if last_tree is not None:
+        packages = sorted({node.get("package", "") for node in last_tree.iter("node")})
+        labels = sorted(
+            {
+                value[:100]
+                for node in last_tree.iter("node")
+                if node.get("package") == APP
+                for value in (node.get("text", ""), node.get("content-desc", ""))
+                if value
+            }
+        )
+        print(f"Packages on screen: {packages}", flush=True)
+        print(f"TrackIt labels on screen: {labels[:20]}", flush=True)
     raise RuntimeError(f"TrackIt did not show {label!r}")
 
 
@@ -145,6 +163,12 @@ def main():
             except (RuntimeError, subprocess.SubprocessError):
                 print("Android emulator log tail:", flush=True)
                 print("\n".join(log.read_text(errors="replace").splitlines()[-30:]), flush=True)
+                try:
+                    crash = output([*adb, "logcat", "-b", "crash", "-d", "-t", "35"], timeout=5)
+                    if crash:
+                        print(f"Android crash log:\n{crash}", flush=True)
+                except subprocess.SubprocessError:
+                    pass
                 raise
             finally:
                 emulator.terminate()
