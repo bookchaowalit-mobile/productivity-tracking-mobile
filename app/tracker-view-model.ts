@@ -1,4 +1,4 @@
-import { ApplicationSettings, Dialogs, ItemEventData, Observable, ObservableArray, PropertyChangeData } from '@nativescript/core';
+import { ApplicationSettings, Dialogs, ItemEventData, Observable, ObservableArray, PropertyChangeData, SegmentedBarItem } from '@nativescript/core';
 import {
   CATEGORIES,
   STATUSES,
@@ -28,7 +28,11 @@ export class TrackerViewModel extends Observable {
   query = '';
   statusIndex = 0;
   categoryIndex = 0;
-  readonly categoryFilters = CATEGORY_FILTER_LABELS.map((title) => ({ title }));
+  readonly categoryFilters = CATEGORY_FILTER_LABELS.map((title) => {
+    const item = new SegmentedBarItem();
+    item.title = title;
+    return item;
+  });
   emptyText = '';
   summary = '';
   statusLines = '';

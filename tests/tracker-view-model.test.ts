@@ -42,6 +42,10 @@ const fake = vi.hoisted(() => {
     }
   }
 
+  class SegmentedBarItem {
+    title = '';
+  }
+
   const ApplicationSettings = {
     getString: (key: string) => store.get(key),
     setString: (key: string, value: string) => void store.set(key, value),
@@ -54,12 +58,13 @@ const fake = vi.hoisted(() => {
     confirm: vi.fn(next),
   };
 
-  return { store, answers, Observable, ObservableArray, ApplicationSettings, Dialogs };
+  return { store, answers, Observable, ObservableArray, SegmentedBarItem, ApplicationSettings, Dialogs };
 });
 
 vi.mock('@nativescript/core', () => ({
   Observable: fake.Observable,
   ObservableArray: fake.ObservableArray,
+  SegmentedBarItem: fake.SegmentedBarItem,
   ApplicationSettings: fake.ApplicationSettings,
   Dialogs: fake.Dialogs,
 }));
@@ -91,6 +96,15 @@ beforeEach(() => {
 });
 
 describe('TrackerViewModel', () => {
+  it('supplies native segmented bar items in the category filter order', () => {
+    const vm = new TrackerViewModel();
+
+    expect(vm.categoryFilters.every((filter) => filter instanceof fake.SegmentedBarItem)).toBe(true);
+    expect(vm.categoryFilters.map((filter) => filter.title)).toEqual([
+      'All', 'Anime', 'Manga', 'Movies', 'Books', 'Games', 'Podcasts',
+    ]);
+  });
+
   it('starts empty with a hint, and ignores corrupt storage', () => {
     fake.store.set(KEY, '{not json');
     const vm = new TrackerViewModel();
