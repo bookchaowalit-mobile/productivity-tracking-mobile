@@ -13,6 +13,8 @@
         tools:replace="android:allowBackup"
         android:label="@string/app_name"
         android:theme="@style/AppTheme">
+        <!-- The MAIN/LAUNCHER activity must be exported (required for intent filters since Android 12). -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity -->
         <activity
             android:name="com.tns.NativeScriptActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|locale|uiMode"
