@@ -27,6 +27,15 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "serialize-javascript": "^7.0.5"
+    "serialize-javascript": "^7.0.5",
+    "@nativescript/core": {
+      "css-what": "^8.1.0"
+    },
+    "@nativescript/hook": {
+      "glob": "^14.0.6"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.10"
+    }
   }
 }
