@@ -10,8 +10,9 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint app tests nativescript.config.ts vitest.config.ts",
     "test": "vitest run",
-    "bundle:android": "webpack --config webpack.config.js --env android --env production",
-    "validate": "npm run lint && npm run typecheck && npm test"
+    "bundle:android": "webpack --config webpack.config.js --env android --env production --env buildPath=dist",
+    "validate": "npm run lint && npm run typecheck && npm test",
+    "build:android:debug": "node tools/android/node_modules/nativescript/bin/tns build android --copy-to platforms/android/TrackIt-debug.apk"
   },
   "dependencies": {
     "@nativescript/core": "~8.8.0",
@@ -19,11 +20,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@nativescript/android": "8.8.6",
     "@nativescript/webpack": "~5.0.39",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9.39.5",
     "typescript": "~5.5.0",
-    "typescript-eslint": "^8.71.0",
+    "typescript-eslint": "^8.74.0",
     "vitest": "^4.1.12"
   },
   "overrides": {

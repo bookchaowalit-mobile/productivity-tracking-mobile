@@ -16,14 +16,80 @@ concurrency:
 
 jobs:
   app:
-    # NativeScript 8: npm ci, eslint, tsc, vitest with a coverage gate, then the NativeScript
-    # webpack bundle for Android (JS only). `ns build android/ios` needs the Android SDK / Xcode
-    # and App_Resources/, which this repo does not have yet, so no native binary is built here.
+    # NativeScript 8: lint, typecheck, tests with coverage, and the standalone webpack bundle.
     uses: bookchaowalit/platform-ci-workflows/.github/workflows/ci-node.yml@87dc5e1c7e0416886a6371d5a101bb2ccba38edd # v1.1.1
     with:
       node-version: "22"
       require-tests: true
       coverage-threshold: "94" # measured 94.21% lines over app/**/*.ts on 2026-10-22, rounded down
       build-command: npm run bundle:android
+  android-debug:
+    needs: [app, security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/android/package-lock.json
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools platforms;android-34 platforms;android-35 build-tools;34.0.0 emulator system-images;android-34;google_apis;x86_64
+      - run: npm ci
+      - run: npm ci --prefix tools/android
+      - name: Build and check the TrackIt debug APK
+        shell: bash
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2048m -Dorg.gradle.workers.max=2
+        run: |
+          init_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          mkdir -p "$init_dir"
+          cp tools/android/ci-maven-central.init.gradle "$init_dir/trackit-maven-central.gradle"
+          npm run build:android:debug
+          apk=platforms/android/TrackIt-debug.apk
+          aapt2="$ANDROID_HOME/build-tools/34.0.0/aapt2"
+          badging=$("$aapt2" dump badging "$apk")
+          manifest=$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk")
+          permissions=$("$aapt2" dump permissions "$apk")
+          grep -Fq "package: name='com.bookchaowalit.trackingmobile'" <<< "$badging"
+          grep -Fxq "application-label:'TrackIt'" <<< "$badging"
+          grep -Fxq 'application-debuggable' <<< "$badging"
+          grep -Eq 'android:allowBackup\([^)]*\)=false$' <<< "$manifest"
+          if grep -Eq 'android[.]permission[.](READ_PHONE_STATE|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE)' <<< "$permissions"; then
+            echo 'The debug APK requests an unused phone or external storage permission' >&2
+            exit 1
+          fi
+      - name: Label and checksum
+        run: |
+          name="TrackIt-${GITHUB_SHA::7}-debug-NOT-FOR-STORE.apk"
+          mkdir -p dist/apk
+          cp platforms/android/TrackIt-debug.apk "dist/apk/$name"
+          (cd dist/apk && sha256sum "$name" > SHA256SUMS)
+      - name: Install and smoke-test the packaged APK
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          if [[ -c /dev/kvm ]]; then
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          fi
+          (cd dist/apk && sha256sum --check SHA256SUMS)
+          python3 tools/android/smoke_apk.py "dist/apk/TrackIt-${GITHUB_SHA::7}-debug-NOT-FOR-STORE.apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trackit-debug-apk-NOT-FOR-STORE
+          path: dist/apk/
+          if-no-files-found: error
+          retention-days: 14
   security:
     uses: bookchaowalit/platform-ci-workflows/.github/workflows/security.yml@493a7f5c322219e61245cf17f1fa34de2c35a22b # v1.6.6

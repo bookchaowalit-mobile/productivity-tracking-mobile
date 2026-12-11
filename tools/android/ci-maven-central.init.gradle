@@ -1,0 +1,21 @@
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+// The Android plugin and the application invoke separate Gradle builds.
+def centralMirror = URI.create('https://maven-central.storage-download.googleapis.com/maven2/')
+def mirrorCentral = { repositories ->
+    repositories.withType(MavenArtifactRepository).configureEach { repository ->
+        def url = repository.url
+        if (url?.scheme == 'https' && url.host == 'repo.maven.apache.org' && url.path in ['/maven2', '/maven2/']) {
+            repository.url = centralMirror
+        }
+    }
+}
+
+gradle.beforeSettings { settings ->
+    mirrorCentral(settings.pluginManagement.repositories)
+    mirrorCentral(settings.dependencyResolutionManagement.repositories)
+}
+gradle.beforeProject { project ->
+    mirrorCentral(project.buildscript.repositories)
+    mirrorCentral(project.repositories)
+}
