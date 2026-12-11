@@ -36,6 +36,9 @@
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.10"
+    },
+    "@nativescript/webpack@~5.0.39": {
+      "css": "npm:@adobe/css-tools@5.0.0"
     }
   }
 }
