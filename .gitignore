@@ -7,3 +7,8 @@ hooks/
 !app/app.ts
 .env
 coverage/
+
+# environment files
+.env
+.env.*
+!.env.example
